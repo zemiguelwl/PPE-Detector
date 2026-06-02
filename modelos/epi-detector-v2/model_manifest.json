@@ -1,0 +1,108 @@
+{
+  "model_name": "epi-detector",
+  "version": "2.0.0",
+  "task": "object_detection",
+  "framework": "ultralytics-yolo",
+  "weights": {
+    "primary": "modelos/epi-detector-v2/segundo_modelo.pt"
+  },
+  "classes": [
+    { "name": "bare-hand", "aliases": ["mao-exposta", "sem-luva"] },
+    { "name": "cutter",    "aliases": ["x-ato", "estilete"] },
+    { "name": "drill",     "aliases": ["furadeira", "berbequim"] },
+    { "name": "glasses",   "aliases": ["oculos", "oculos-de-protecao"] },
+    { "name": "glove",     "aliases": ["luva"] },
+    { "name": "hammer",    "aliases": ["martelo"] },
+    { "name": "helmet",    "aliases": ["capacete"] },
+    { "name": "person",    "aliases": ["pessoa", "trabalhador"] },
+    { "name": "vest",      "aliases": ["colete", "colete-refletor"] }
+  ],
+  "intended_use": {
+    "summary": "Detetar EPIs (capacete, colete, luvas, óculos) e ferramentas manuais (martelo, furadeira, x-ato) em imagens de postos de trabalho industriais para verificação automática de conformidade de segurança. Versão melhorada com foco em distinção glove/bare-hand.",
+    "environment": ["interior industrial", "posto de trabalho", "câmara fixa"],
+    "out_of_scope": [
+      "identificação biométrica de pessoas",
+      "deteção noturna ou com iluminação muito reduzida",
+      "deteção de EPI com dano severo",
+      "ambientes exteriores com variações extremas de luz"
+    ]
+  },
+  "data": {
+    "dataset_format": "yolo",
+    "image_count": { "train": 1872, "val": 134, "test": 134 },
+    "source": "collected_by_students_via_roboflow",
+    "labeling_notes": "Dataset v10 — expansão do v9 com foco em luvas pretas e maior diversidade de instâncias glove/bare-hand. Bounding boxes cobrem a extensão visível. EPI parcialmente visível anotado se >30% visível."
+  },
+  "evaluation": {
+    "validation_metrics": {
+      "note": "Métricas do epoch 50 (último epoch) no split de validação do ppe-detector-10.",
+      "map50": 0.814,
+      "map5095": 0.566,
+      "precision": 0.867,
+      "recall": 0.764,
+      "f1_peak": 0.80,
+      "f1_peak_conf": 0.420,
+      "per_class_ap50": {
+        "bare-hand": 0.522,
+        "cutter":    0.952,
+        "drill":     0.864,
+        "glasses":   0.861,
+        "glove":     0.495,
+        "hammer":    0.844,
+        "helmet":    0.923,
+        "person":    0.944,
+        "vest":      0.916
+      }
+    },
+    "test_metrics": {
+      "note": "Métricas no conjunto de teste comum ppe-detector-11 (gerar_eval.py).",
+      "map50": 0.6876,
+      "map5095": 0.462,
+      "precision": 0.7611,
+      "recall": 0.6142,
+      "per_class_ap50": {
+        "bare-hand": 0.4512,
+        "cutter":    0.7579,
+        "drill":     0.7981,
+        "glasses":   0.7715,
+        "glove":     0.105,
+        "hammer":    0.7343,
+        "helmet":    0.8607,
+        "person":    0.8335,
+        "vest":      0.8762
+      }
+    },
+    "recommended_thresholds": { "confidence": 0.40, "nms_iou": 0.70 }
+  },
+  "training": {
+    "architecture": "YOLOv8s",
+    "epochs": 50,
+    "batch_size": 8,
+    "imgsz": 640,
+    "optimizer": "auto",
+    "pretrained": true,
+    "hardware": "NVIDIA GTX 1660 Super 6GB",
+    "training_time_min": 64
+  },
+  "io": {
+    "input": { "type": "image", "color_space": "RGB", "recommended_resolution": "640x640" },
+    "output": { "format": "detections_json", "bbox": "xyxy", "score": "confidence" }
+  },
+  "limitations": [
+    "glove com mAP 0.495 — distinção de luvas escuras/pretas continua difícil apesar do dataset melhorado.",
+    "vest com regressão de -4.9pp vs v1 — possível inconsistência nas anotações do dataset v10.",
+    "Objetos pequenos (<40px largura) frequentemente não detetados.",
+    "Performance reduzida com contraluz forte ou reflexos metálicos.",
+    "Pessoa parcialmente ocluída pode falhar na avaliação de conformidade."
+  ],
+  "runtime": {
+    "model_size_mb": 21.5,
+    "latency_ms_cpu": 120,
+    "latency_ms_gpu": 12
+  },
+  "license": {
+    "model": "CC-BY-4.0",
+    "data": "CC-BY-4.0",
+    "notes": "Sem faces identificáveis incluídas intencionalmente. Sem logótipos proprietários."
+  }
+}

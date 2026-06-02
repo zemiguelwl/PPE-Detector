@@ -1,0 +1,7 @@
+path: ppe-detector-11
+train: train/images
+val: valid/images
+test: test/images
+
+nc: 9
+names: ['bare-hand', 'cutter', 'drill', 'glasses', 'glove', 'hammer', 'helmet', 'person', 'vest']

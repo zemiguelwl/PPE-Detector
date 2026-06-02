@@ -1,0 +1,66 @@
+# train_config.yaml — EPI Detector v2.0
+# Configuração de treino reproduzível
+# Para re-treinar: yolo train cfg=train_config.yaml
+
+# Modelo e dados
+model: yolov8s.pt          # arquitetura base 
+data: ppe-detector-10/data.yaml
+task: detect
+mode: train
+
+# Hiperparâmetros principais
+epochs: 50
+batch: 8
+imgsz: 640
+device: '0'                # GPU (usar 'cpu' se não houver GPU)
+workers: 2
+
+# Otimizador
+optimizer: auto            # AdamW selecionado automaticamente
+lr0: 0.01
+lrf: 0.01
+momentum: 0.937
+weight_decay: 0.0005
+warmup_epochs: 3.0
+warmup_momentum: 0.8
+warmup_bias_lr: 0.1
+
+# Perdas
+box: 7.5
+cls: 0.5
+dfl: 1.5
+
+# Augmentação (YOLOv8)
+hsv_h: 0.015
+hsv_s: 0.7
+hsv_v: 0.4
+degrees: 0.0
+translate: 0.1
+scale: 0.5
+shear: 0.0
+perspective: 0.0
+flipud: 0.0
+fliplr: 0.5
+bgr: 0.0
+mosaic: 1.0
+mixup: 0.0
+cutmix: 0.0
+copy_paste: 0.0
+copy_paste_mode: flip
+auto_augment: randaugment
+erasing: 0.4
+close_mosaic: 10
+
+# Outros
+pretrained: true
+seed: 0
+deterministic: true
+amp: true                  # Automatic Mixed Precision
+fraction: 1.0
+patience: 100
+save: true
+save_period: -1
+cache: false
+plots: true
+project: treino_epi
+name: versao_2

@@ -1,0 +1,96 @@
+{
+  "model_name": "epi-detector",
+  "version": "3.0.0",
+  "task": "object_detection",
+  "framework": "ultralytics-yolo",
+  "weights": {
+    "primary": "modelos/epi-detector-v3/terceiro_modelo.pt"
+  },
+  "classes": [
+    { "name": "bare-hand", "aliases": ["mao-exposta", "sem-luva"] },
+    { "name": "cutter",    "aliases": ["x-ato", "estilete"] },
+    { "name": "drill",     "aliases": ["furadeira", "berbequim"] },
+    { "name": "glasses",   "aliases": ["oculos", "oculos-de-protecao"] },
+    { "name": "glove",     "aliases": ["luva"] },
+    { "name": "hammer",    "aliases": ["martelo"] },
+    { "name": "helmet",    "aliases": ["capacete"] },
+    { "name": "person",    "aliases": ["pessoa", "trabalhador"] },
+    { "name": "vest",      "aliases": ["colete", "colete-refletor"] }
+  ],
+  "intended_use": {
+    "summary": "Detetar EPIs (capacete, colete, luvas, óculos) e ferramentas manuais (martelo, furadeira, x-ato) em imagens de postos de trabalho industriais para verificação automática de conformidade de segurança. Versão treinada no maior dataset da série (ppe-detector-11).",
+    "environment": ["interior industrial", "posto de trabalho", "câmara fixa"],
+    "out_of_scope": [
+      "identificação biométrica de pessoas",
+      "deteção noturna ou com iluminação muito reduzida",
+      "deteção de EPI com dano severo",
+      "ambientes exteriores com variações extremas de luz"
+    ]
+  },
+  "data": {
+    "dataset_format": "yolo",
+    "image_count": { "train": 3153, "val": 134, "test": 134 },
+    "source": "collected_by_students_via_roboflow",
+    "labeling_notes": "Dataset v11 — dataset mais extenso da série (~3400 imagens totais). Expansão do v10 com maior diversidade de cenários, ângulos e condições de iluminação. Bounding boxes cobrem a extensão visível. EPI parcialmente visível anotado se >30% visível."
+  },
+  "evaluation": {
+    "validation_metrics": {
+      "map50": 0.798,
+      "map5095": 0.565,
+      "precision": 0.854,
+      "recall": 0.739,
+      "f1_peak": 0.78,
+      "f1_peak_conf": 0.515,
+      "note": "Métricas do melhor epoch de validação (epoch 43)."
+    },
+    "test_metrics": {
+      "map50": 0.7125,
+      "map5095": 0.4729,
+      "precision": 0.7588,
+      "recall": 0.65,
+      "per_class_ap50": {
+        "bare-hand": 0.5423,
+        "cutter":    0.7879,
+        "drill":     0.8489,
+        "glasses":   0.7053,
+        "glove":     0.2042,
+        "hammer":    0.7764,
+        "helmet":    0.8426,
+        "person":    0.8587,
+        "vest":      0.8464
+      }
+    },
+    "recommended_thresholds": { "confidence": 0.40, "nms_iou": 0.70 }
+  },
+  "training": {
+    "architecture": "YOLOv8s",
+    "epochs": 50,
+    "batch_size": 8,
+    "imgsz": 640,
+    "optimizer": "auto",
+    "pretrained": true,
+    "hardware": "NVIDIA GTX 1660 Super 6GB",
+    "training_time_min": 106
+  },
+  "io": {
+    "input": { "type": "image", "color_space": "RGB", "recommended_resolution": "640x640" },
+    "output": { "format": "detections_json", "bbox": "xyxy", "score": "confidence" }
+  },
+  "limitations": [
+    "glove/bare-hand com mAP ~0.50 — distinção de luvas escuras continua difícil.",
+    "Ferramentas junto ao corpo/tronco têm recall reduzido — problema de cobertura do dataset.",
+    "Objetos pequenos (<40px largura) frequentemente não detetados.",
+    "Performance reduzida com contraluz forte ou reflexos metálicos.",
+    "Pessoa parcialmente ocluída pode falhar na avaliação de conformidade."
+  ],
+  "runtime": {
+    "model_size_mb": 21.5,
+    "latency_ms_cpu": 120,
+    "latency_ms_gpu": 12
+  },
+  "license": {
+    "model": "CC-BY-4.0",
+    "data": "CC-BY-4.0",
+    "notes": "Sem faces identificáveis incluídas intencionalmente. Sem logótipos proprietários."
+  }
+}

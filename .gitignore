@@ -1,0 +1,16 @@
+# Datasets - não distribuídos publicamente
+dataset/
+ppe-detector-11/
+
+# Imagens de validation batches (contêm imagens do dataset)
+**/val_batch*.jpg
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Ficheiros temporários
+*.tmp
+.DS_Store
+Thumbs.db

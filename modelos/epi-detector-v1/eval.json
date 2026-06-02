@@ -1,0 +1,24 @@
+{
+  "model": "epi-detector-v1",
+  "weights": "modelos/epi-detector-v1/primeiro_modelo.pt",
+  "dataset": "data.yaml",
+  "split": "test",
+  "timestamp": "2026-05-22T22:58:18.624664",
+  "metrics": {
+    "map50": 0.7216,
+    "map5095": 0.495,
+    "precision": 0.7781,
+    "recall": 0.6826,
+    "per_class_ap50": {
+      "bare-hand": 0.4223,
+      "cutter": 0.7729,
+      "drill": 0.814,
+      "glasses": 0.7948,
+      "glove": 0.236,
+      "hammer": 0.8426,
+      "helmet": 0.8796,
+      "person": 0.8483,
+      "vest": 0.884
+    }
+  }
+}
