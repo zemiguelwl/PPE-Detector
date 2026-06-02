@@ -93,11 +93,11 @@ Foram treinadas três versões progressivas do modelo, avaliadas num **conjunto 
                     │                │
                     ▼                ▼
          ┌──────────────────┐  ┌───────────────────────────┐
-         │  Modo Vídeo      │  │  Modo Imagem Estática      │
-         │  (epi_detector)  │  │  (ImageWindow, inline)     │
+         │  Modo Vídeo      │  │  Modo Imagem Estática     │
+         │  (epi_detector)  │  │  (ImageWindow, inline)    │
          └────────┬─────────┘  └──────────────┬────────────┘
-                  │                            │
-                  └──────────────┬─────────────┘
+                  │                           │
+                  └──────────────┬────────────┘
                                  ▼
               ┌──────────────────────────────────────┐
               │           epi_detector.py            │
@@ -288,8 +288,6 @@ Requer o dataset ppe-detector-11 disponível no caminho configurado em `data.yam
 
 | Campo | Informação |
 |-------|-----------|
-| **Autor** | José Miguel Almeida |
-| **Curso** | Licenciatura em Engenharia Informática |
 | **Instituição** | ESTG · Politécnico do Porto |
 | **UC** | Inteligência Artificial |
-| **Ano letivo** | 2025/2026 |
+
