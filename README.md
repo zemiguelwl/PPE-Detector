@@ -1,19 +1,41 @@
-# Detetor de EPIs com Visão Computacional (YOLOv8)
-
-## Contexto Académico
-
-Projeto desenvolvido para a Unidade Curricular de **Inteligência Artificial** - Engenharia Informática.  
-O objetivo é demonstrar como modelos de Deep Learning podem aumentar a segurança em ambientes industriais através da monitorização automática de Equipamentos de Proteção Individual (EPIs).
+# 🦺 Detetor de EPIs com Visão Computacional (YOLOv8s)
+> Trabalho Prático — Inteligência Artificial | ESTG · P.PORTO | 2025/2026
 
 ---
 
-## Descrição do Projeto
+## 📋 Índice
 
-Sistema de monitorização automática de EPIs numa câmara fixa de departamento industrial.  
-O modelo deteta trabalhadores, a ferramenta que estão a usar, e verifica se os EPIs obrigatórios para essa ferramenta estão presentes.
+- [Descrição do Projeto](#-descrição-do-projeto)
+- [Classes Detetadas](#-classes-detetadas)
+- [Lógica de Compliance](#-lógica-de-compliance)
+- [Modelos Treinados](#-modelos-treinados)
+- [Arquitetura do Sistema](#-arquitetura-do-sistema)
+- [Estrutura de Ficheiros](#-estrutura-de-ficheiros)
+- [Resultados e Métricas](#-resultados-e-métricas)
+- [Como Executar](#-como-executar)
+- [Tecnologias](#️-tecnologias)
+- [Autores](#-autores)
 
-**Arquitetura:** YOLOv8s (Ultralytics)  
-**Classes detetadas (9):**
+---
+
+## 📌 Descrição do Projeto
+
+O **Detetor de EPIs** é um sistema de monitorização automática de Equipamentos de Proteção Individual (EPIs) desenvolvido no âmbito da unidade curricular de **Inteligência Artificial** da Licenciatura em Engenharia Informática.
+
+O sistema é direcionado a câmaras fixas em postos de trabalho industriais e permite:
+
+- Detetar trabalhadores, ferramentas ativas e EPIs em tempo real
+- Verificar automaticamente se os EPIs obrigatórios para cada ferramenta estão presentes
+- Emitir alertas visuais de conformidade/não conformidade por trabalhador
+- Exportar resultados em JSON por frame para integração com outros sistemas
+
+A arquitetura base é **YOLOv8s** (Ultralytics), treinada em três iterações progressivas de dataset, cada uma com um modelo resultante.
+
+---
+
+## 🎯 Classes Detetadas
+
+O modelo deteta **9 classes**:
 
 | Classe | Descrição |
 |--------|-----------|
@@ -27,125 +49,175 @@ O modelo deteta trabalhadores, a ferramenta que estão a usar, e verifica se os 
 | `person` | Trabalhador |
 | `vest` | Colete refletor |
 
-**Lógica de compliance automática:**
+---
+
+## ⚙️ Lógica de Compliance
+
+A conformidade é verificada por trabalhador, com base na ferramenta que este está a utilizar:
 
 | Ferramenta | EPIs obrigatórios |
 |------------|------------------|
-| Martelo | Capacete, Colete, Óculos |
-| Furadeira | Capacete, Colete, Óculos, Luvas |
-| X-ato | Colete, Luvas |
+| Martelo (`hammer`) | Capacete, Colete, Óculos |
+| Furadeira (`drill`) | Capacete, Colete, Óculos, Luvas |
+| X-ato (`cutter`) | Colete, Luvas |
+
+**`bare-hand` é a classe mais crítica:** a sua deteção confirma a ausência de luva, mesmo quando a classe `glove` não é detetada. Uma falsa negativa nesta classe significa classificar um trabalhador desprotegido como "sem informação".
+
+O sistema usa dois passes de inferência:
+1. **Passe principal** — frame completo com threshold diferenciado por classe (EPI/person: 0.40, ferramentas: 0.30)
+2. **Passe de crop** — crop com CLAHE por pessoa sem ferramenta associada, para detetar ferramentas junto ao corpo (threshold: 0.20)
 
 ---
 
-## Modelos Treinados
+## 🤖 Modelos Treinados
+
+Foram treinadas três versões progressivas do modelo, avaliadas num **conjunto de teste comum** (split test do ppe-detector-11) para comparação direta de generalização.
 
 | Modelo | Ficheiro | Dataset | Imgs fonte | mAP@0.5 (val) | mAP@0.5 (teste comum) | Destaque |
 |--------|----------|---------|-----------|--------------|----------------------|----------|
-| v1 | `modelos/epi-detector-v1/primeiro_modelo.pt` | ppe-detector-9 | ~872 | 0.803 | **0.722** | Melhor EPIs estáticos (helmet, vest, glasses) |
-| v2 | `modelos/epi-detector-v2/segundo_modelo.pt` | ppe-detector-10 | ~893 | **0.814** | 0.688 | Melhor mAP de validação; glove colapsa no teste |
-| **v3** ✓ | `modelos/epi-detector-v3/terceiro_modelo.pt` | ppe-detector-11 | ~1 056 | 0.798 | 0.713 | **Melhor bare-hand (0.542) e ferramentas elétricas** |
+| v1 | `epi-detector-v1/primeiro_modelo.pt` | ppe-detector-9 | ~872 | 0.803 | **0.722** | Melhor EPIs estáticos (helmet, vest, glasses) |
+| v2 | `epi-detector-v2/segundo_modelo.pt` | ppe-detector-10 | ~893 | **0.814** | 0.688 | Melhor mAP de validação; glove colapsa no teste |
+| **v3** ✓ | `epi-detector-v3/terceiro_modelo.pt` | ppe-detector-11 | ~1 056 | 0.798 | 0.713 | **Melhor bare-hand (0.542) e ferramentas elétricas** |
 
-> **Modelo recomendado para produção: v3** — `bare-hand` é a classe mais crítica para um sistema de segurança (indica mão exposta sem luva). O v3 tem +12pp vs v1 nesta classe e lidera em drill e cutter. O v2 não é recomendado porque a classe `glove` colapsa no teste independente (0.105 vs 0.236 no v1).
+> **Modelo recomendado: v3** — `bare-hand` é a classe mais crítica para segurança. O v3 lidera nessa classe com mAP@50=0.542 no teste (+12pp vs v1). O v2 não é recomendado porque a classe `glove` colapsa no conjunto de teste independente (0.105 vs 0.236 no v1), apesar de ter o melhor mAP de validação.
 
 ---
 
-## Estrutura do Projeto
+## 🏗️ Arquitetura do Sistema
 
 ```
-submissão/
+┌─────────────────────────────────────────────────────────────┐
+│                         app.py                              │
+│              (Launcher Tkinter — ponto de entrada)          │
+└───────────────────┬────────────────┬────────────────────────┘
+                    │                │
+                    ▼                ▼
+         ┌──────────────────┐  ┌───────────────────────────┐
+         │  Modo Vídeo      │  │  Modo Imagem Estática      │
+         │  (epi_detector)  │  │  (ImageWindow, inline)     │
+         └────────┬─────────┘  └──────────────┬────────────┘
+                  │                            │
+                  └──────────────┬─────────────┘
+                                 ▼
+              ┌──────────────────────────────────────┐
+              │           epi_detector.py            │
+              │  assoc() · compliance() · render_*() │
+              │  detect_tools_in_crops() (2.º passe) │
+              └──────────────┬───────────────────────┘
+                             │
+                             ▼
+                    ┌─────────────────┐
+                    │  YOLOv8s (.pt)  │
+                    └─────────────────┘
+
+  Inferência standalone:
+  ┌─────────────────────────────────────────────────────┐
+  │  infer.py  (imagem única → anotação visual + JSON)  │
+  └─────────────────────────────────────────────────────┘
+
+  Avaliação de modelos:
+  ┌─────────────────────────────────────────────────────┐
+  │  gerar_eval.py  (avalia os 3 modelos → eval.json)   │
+  └─────────────────────────────────────────────────────┘
+```
+
+**Dois modos de visualização:**
+
+- **Modo Operacional** — vista simplificada: estado de compliance por trabalhador (CONFORME / NÃO CONFORME) com zonas sombreadas onde EPIs estão ausentes
+- **Modo Diagnóstico** — vista completa: todas as bounding boxes com classe e confiança, ferramenta ativa identificada, EPIs ausentes destacados lateralmente
+
+---
+
+## 📁 Estrutura de Ficheiros
+
+```
+ppe_detector/
 │
-│   # ── Código ──────────────────────────────────────────────────────────
-├── infer.py                     # Inferência standalone 
-├── gerar_eval.py                # Avalia os 3 modelos no test set → eval.json
-├── data.yaml                    # Aponta para ppe-detector-11 (test set de referência)
-├── requirements.txt             # Dependências Python
+│   # ── Código ─────────────────────────────────────────────────────────────
+├── app/
+│   ├── app.py                  # Launcher Tkinter — ponto de entrada da aplicação
+│   └── epi_detector.py         # Motor de deteção + compliance + UI OpenCV (modo vídeo)
 │
-│   # ── Documentação ─────────────────────────────────────────────────────
-├── README.md                    # Este ficheiro — índice e instruções de uso
-├── analises_modelos.md          # Diário de desenvolvimento — métricas e decisões por iteração
+├── infer.py                    # Inferência standalone em imagem estática
+├── gerar_eval.py               # Avalia os 3 modelos no test set → eval.json
+├── data.yaml                   # Configuração YOLO (aponta para ppe-detector-11)
+├── requirements.txt            # Dependências Python
 │
-│   # ── Modelos ──────────────────────────────────────────────────────────
+│   # ── Documentação ──────────────────────────────────────────────────────
+├── README.md                   # Este ficheiro
+├── analises_modelos.md         # Diário de desenvolvimento — métricas e decisões por iteração
+│
+│   # ── Modelos ───────────────────────────────────────────────────────────
 ├── modelos/
-│   ├── epi-detector-v1/         # Modelo v1 — dataset v9 
-│   │   ├── primeiro_modelo.pt   # Pesos YOLOv8s 
-│   │   ├── eval.json            # Métricas no test set comum (gerado por gerar_eval.py)
-│   │   ├── model_manifest.json  # Metadados e métricas 
-│   │   ├── model_card.md        # Documentação do modelo 
-│   │   ├── train_config.yaml    # Configuração de treino reproduzível
-│   │   └── resultados/          # Artefactos do treino: curvas, matrizes de confusão, predições
-│   ├── epi-detector-v2/         # Modelo v2 — dataset v10 
-│   └── epi-detector-v3/         # Modelo v3 — dataset v11 
+│   ├── epi-detector-v1/
+│   │   ├── primeiro_modelo.pt  # Pesos YOLOv8s (dataset v9)
+│   │   ├── eval.json           # Métricas no test set comum
+│   │   ├── model_card.md       # Documentação do modelo
+│   │   ├── model_manifest.json # Metadados e métricas de validação
+│   │   ├── train_config.yaml   # Configuração de treino reproduzível
+│   │   └── resultados/         # Curvas PR/F1, matrizes de confusão, distribuição de classes
+│   ├── epi-detector-v2/        # Estrutura idêntica — dataset v10
+│   └── epi-detector-v3/        # Estrutura idêntica — dataset v11 (modelo recomendado)
 │
 │   # ── Artefactos de Avaliação ───────────────────────────────────────────
-├── runs/
-│   └── detect/
-│       ├── val/                 # Avaliação do v1 no test set (gerar_eval.py)
-│       ├── val-2/               # Avaliação do v2 no test set (gerar_eval.py)
-│       └── val-3/               # Avaliação do v3 no test set (gerar_eval.py)
-│                                # Contém: curvas PR/F1, matrizes de confusão, predições
-│
-│   # ── Aplicação ─────────────────────────────────────────────────────────
-├── app/
-│   ├── app.py                   # Launcher Tkinter — ponto de entrada da aplicação
-│   └──epi_detector.py          # Motor de deteção + compliance + UI OpenCV (modo vídeo)
-│
-│   # ── Datasets ──────────────────────────────────────────────────────────
-│   # Três versões iterativas — cada uma usada para treinar o modelo correspondente.
-│
-├── dataset/                     # Dataset v11 (entrega oficial)
-│   ├── train/ valid/ test/      # Imagens e etiquetas YOLO (.txt por imagem)
-│   ├── data.yaml                # Configuração de splits e classes
-│   └── dataset.md               # Documentação completa do dataset (classes, política, problemas)
-│                               
-│
-├── ppe-detector-9/              # Dataset v9 — usado no treino do modelo v1
-│   └── ppe-detector-9/          
-│       ├── train/ valid/ test/
-│       └── data.yaml
-│
-├── ppe-detector-10/             # Dataset v10 — usado no treino do modelo v2
-│   ├── train/ test/             
-│   └── data.yaml
-│
-└── ppe-detector-11/             # Dataset v11 — usado no treino do modelo v3
-    ├── train/ valid/ test/      # test set de referência (data.yaml da raiz)
-    └── data.yaml
+└── runs/
+    └── detect/
+        ├── val/                # Avaliação do v1 no test set → curvas PR/F1, matrizes de confusão
+        ├── val-2/              # Avaliação do v2 no test set → curvas PR/F1, matrizes de confusão
+        └── val-3/              # Avaliação do v3 no test set → curvas PR/F1, matrizes de confusão
 ```
 
-### Relação datasets ↔ modelos
-
-| Dataset | Modelo | Imgs fonte | Imgs treino (aug.) | Test set comum |
-|---------|--------|-----------|-------------------|----------------|
-| ppe-detector-9 | v1 | ~872 | ~1 220 | ppe-detector-11 test |
-| ppe-detector-10 | v2 | ~893 | ~1 872 | ppe-detector-11 test |
-| ppe-detector-11 | v3 | ~1 056 | 3 151 | ppe-detector-11 test |
-
-O `gerar_eval.py` avalia os 3 modelos no **mesmo test set** (split test do ppe-detector-11, 134 imagens), permitindo comparação direta de generalização independentemente do dataset de treino.
+> **Nota:** Os datasets de treino não estão incluídos neste repositório. O `gerar_eval.py` requer o dataset ppe-detector-11 disponível localmente no caminho configurado em `data.yaml`.
 
 ---
 
-## Como Executar
+## 📊 Resultados e Métricas
+
+### mAP@0.5 no Conjunto de Teste Comum (ppe-detector-11)
+
+| Classe | v1 | v2 | v3 | Melhor |
+|--------|----|----|----|----|
+| `bare-hand` | 0.422 | 0.451 | **0.542** | v3 |
+| `cutter` | 0.773 | 0.758 | **0.788** | v3 |
+| `drill` | 0.814 | 0.798 | **0.849** | v3 |
+| `glasses` | **0.795** | 0.772 | 0.705 | v1 |
+| `glove` | **0.236** | 0.105 | 0.204 | v1 |
+| `hammer` | **0.843** | 0.734 | 0.776 | v1 |
+| `helmet` | **0.880** | 0.861 | 0.843 | v1 |
+| `person` | 0.848 | 0.834 | **0.859** | v3 |
+| `vest` | **0.884** | 0.876 | 0.846 | v1 |
+| **All** | **0.722** | 0.688 | 0.713 | v1 |
+
+### Métricas Globais
+
+| Métrica | v1 | v2 | v3 |
+|---------|----|----|-----|
+| Precision | **0.778** | 0.761 | 0.759 |
+| Recall | **0.683** | 0.614 | 0.650 |
+| mAP@0.5 | **0.722** | 0.688 | 0.713 |
+| mAP@0.5:0.95 | **0.495** | 0.462 | 0.473 |
+
+As métricas detalhadas por modelo e iteração estão em [`analises_modelos.md`](analises_modelos.md). Os artefactos gráficos (curvas PR/F1 e matrizes de confusão) estão em `modelos/*/resultados/` e `runs/detect/val*/`.
+
+---
+
+## 🚀 Como Executar
+
+### Pré-requisitos
+
+```bash
+pip install -r requirements.txt
+```
 
 ### Aplicação completa (launcher + vídeo + imagem)
 
 ```bash
-# Ponto de entrada recomendado — abre o launcher gráfico
 python app/app.py
 ```
 
-O launcher permite selecionar o modelo, ajustar o threshold, e escolher entre:
+O launcher permite selecionar o modelo, ajustar o threshold de confiança, e escolher entre:
 - **Captura em Vídeo** — deteção em tempo real via webcam (janela OpenCV)
 - **Imagem Estática** — carregar ficheiro de imagem e ver resultados com compliance
-
-A opção **Exportar JSON automático** guarda um JSON por frame na pasta `exports/` (modo vídeo).
-
-### Modo Imagem Estática (via launcher)
-
-1. Clicar em **Imagem Estática** no launcher
-2. Clicar em **Selecionar Imagem** e escolher um ficheiro (jpg, png, bmp, webp)
-3. Clicar em **Executar Inferência**
-4. Ver a imagem anotada com bounding boxes, a tabela de deteções (classe / confiança / bbox) e o estado de compliance por pessoa
-5. Clicar em **Exportar JSON** para guardar os resultados
 
 ### Modo vídeo direto (sem launcher)
 
@@ -153,11 +225,8 @@ A opção **Exportar JSON automático** guarda um JSON por frame na pasta `expor
 # Com o modelo recomendado (v3)
 python app/epi_detector.py
 
-# Com um modelo específico
-python app/epi_detector.py --model modelos/epi-detector-v1/primeiro_modelo.pt
-
-# Com threshold personalizado
-python app/epi_detector.py --conf 0.35
+# Com modelo e threshold específicos
+python app/epi_detector.py --model modelos/epi-detector-v3/terceiro_modelo.pt --conf 0.35
 
 # Com exportação automática de JSON por frame
 python app/epi_detector.py --export-json
@@ -170,21 +239,9 @@ python app/epi_detector.py --export-json
 | `M` | Alternar entre Modo Operacional e Modo Diagnóstico |
 | `S` | Ciclar entre modelos disponíveis (v1 → v2 → v3) |
 | `+` / `-` | Aumentar / diminuir threshold de confiança |
-| `E` | Exportar detecões do frame atual para JSON |
+| `E` | Exportar deteções do frame atual para JSON |
 | `F` | Alternar fullscreen |
 | `Q` | Sair |
-
-### Dois modos de operação
-
-**Modo Operacional** — Vista simplificada para uso em produção:
-- Mostra apenas o estado de compliance de cada trabalhador (CONFORME / NÃO CONFORME)
-- Indica zonas corporais onde EPIs estão ausentes (zona sombreada sobre o corpo)
-- Ideal para monitorização contínua
-
-**Modo Diagnóstico** — Vista completa para análise:
-- Mostra todas as bounding boxes com classes e confiança
-- Ferramenta ativa identificada por trabalhador
-- EPIs ausentes destacados lateralmente
 
 ### Inferência em imagem estática (standalone)
 
@@ -193,12 +250,15 @@ python infer.py --model modelos/epi-detector-v3/terceiro_modelo.pt --image foto.
 python infer.py --model modelos/epi-detector-v3/terceiro_modelo.pt --image foto.jpg --conf 0.40 --output resultado.json
 ```
 
-Thresholds disponíveis (sistema de 3 níveis):
-- `--conf` — threshold para EPI e person (default: 0.40)
-- `--tool-conf` — threshold para ferramentas, passe principal (default: 0.30)
-- `--tool-crop-conf` — threshold para ferramentas, passe de crop (default: 0.20)
-
 Gera automaticamente uma imagem anotada (`foto_annotated.jpg`) e, opcionalmente, o JSON de resultados.
+
+**Thresholds disponíveis:**
+
+| Argumento | Default | Aplica-se a |
+|-----------|---------|------------|
+| `--conf` | 0.40 | EPI e person |
+| `--tool-conf` | 0.30 | Ferramentas — passe principal |
+| `--tool-crop-conf` | 0.20 | Ferramentas — passe de crop (junto ao corpo) |
 
 ### Gerar eval.json (métricas no test set)
 
@@ -206,14 +266,30 @@ Gera automaticamente uma imagem anotada (`foto_annotated.jpg`) e, opcionalmente,
 python gerar_eval.py
 ```
 
-Requer que o dataset esteja disponível no caminho configurado em `data.yaml`.
+Requer o dataset ppe-detector-11 disponível no caminho configurado em `data.yaml`. Gera `eval.json` em cada pasta de modelo.
 
 ---
 
-## Tecnologias
+## 🛠️ Tecnologias
 
-- **Python** 3.9+
-- **YOLOv8** -  Ultralytics
-- **OpenCV** - processamento de imagem e interface
-- **Roboflow** - anotação e gestão do dataset
-- **Hardware de treino:** NVIDIA GTX 1660 Super (6GB VRAM)
+| Tecnologia | Versão | Uso |
+|------------|--------|-----|
+| Python | 3.9+ | Linguagem base |
+| YOLOv8s (Ultralytics) | ≥8.0 | Deteção de objetos |
+| OpenCV | ≥4.8 | Processamento de imagem e UI vídeo |
+| Tkinter | stdlib | Interface gráfica (launcher) |
+| Pillow | ≥10.0 | Renderização de imagem no launcher |
+| Roboflow | — | Anotação e gestão do dataset |
+| Hardware de treino | — | NVIDIA GTX 1660 Super (6 GB VRAM) |
+
+---
+
+## 👥 Autores
+
+| Campo | Informação |
+|-------|-----------|
+| **Autor** | José Miguel Almeida |
+| **Curso** | Licenciatura em Engenharia Informática |
+| **Instituição** | ESTG · Politécnico do Porto |
+| **UC** | Inteligência Artificial |
+| **Ano letivo** | 2025/2026 |
