@@ -14,7 +14,6 @@
 - [Resultados e Métricas](#-resultados-e-métricas)
 - [Como Executar](#-como-executar)
 - [Tecnologias](#️-tecnologias)
-- [Autores](#-autores)
 
 ---
 
@@ -281,13 +280,3 @@ Requer o dataset ppe-detector-11 disponível no caminho configurado em `data.yam
 | Pillow | ≥10.0 | Renderização de imagem no launcher |
 | Roboflow | — | Anotação e gestão do dataset |
 | Hardware de treino | — | NVIDIA GTX 1660 Super (6 GB VRAM) |
-
----
-
-## 👥 Autores
-
-| Campo | Informação |
-|-------|-----------|
-| **Instituição** | ESTG · Politécnico do Porto |
-| **UC** | Inteligência Artificial |
-
